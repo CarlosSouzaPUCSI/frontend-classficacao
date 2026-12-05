@@ -6,6 +6,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse
 
+from azure.monitor.opentelemetry import configure_azure_monitor
+configure_azure_monitor()
+
 app = FastAPI(title="Classificador de Objetos Astronômicos")
 
 app.add_middleware(
