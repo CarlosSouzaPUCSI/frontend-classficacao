@@ -146,9 +146,6 @@ def ranges():
     """Mínimo e máximo de cada campo de entrada, calculados a partir do dataset."""
     return FAIXAS
 
-
-# "def" (e não "async def"): o FastAPI roda em threadpool, então
-# o trabalho pesado dos modelos não trava o servidor.
 @app.post("/predict")
 def predict(amostra: Amostra):
     dados = amostra.model_dump()
