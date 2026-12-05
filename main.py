@@ -6,13 +6,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse, Response
 
-import warnings
-warnings.filterwarnings(
-    "ignore",
-    message=".*sklearn.utils.parallel.delayed.*",
-    category=UserWarning,
-)
-
 from azure.monitor.opentelemetry import configure_azure_monitor
 configure_azure_monitor()
 
