@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classificador de objetos astronômicos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --papel: #EEF1F6;
+    --superficie: #FFFFFF;
+    --tinta: #14213D;
+    --suave: #5B6679;
+    --linha: #D9DFEA;
+    --foco: #4F55D3;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --texto: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px) 64px;
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: var(--texto);
+    line-height: 1.5;
+  }
+  .pagina { max-width: 1120px; margin: 0 auto; }
+
+  /* ---------- Cabeçalho ---------- */
+  .topo {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 20px 32px; flex-wrap: wrap; margin-bottom: 32px;
+  }
+  .fita {
+    width: 240px; max-width: 100%; height: 5px; border-radius: 3px; margin-bottom: 18px;
+    background: linear-gradient(90deg,
+      #6D3FC9 0 20%, #2E9D62 20% 40%, #E0483E 40% 60%, #A8322F 60% 80%, #6B5B63 80% 100%);
+  }
+  h1 {
+    font-family: var(--display); font-weight: 700; letter-spacing: -0.025em;
+    font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.04;
+    margin: 0 0 12px; max-width: 18ch;
+  }
+  .sub { margin: 0; color: var(--suave); max-width: 52ch; }
+
+  .api { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--suave); }
+  .status.on { color: var(--tinta); }
+  .status.on .bola { --c: #2E9D62; }
+  .status.off { color: #8A1F1F; }
+  .status.off .bola { --c: #D64545; }
+
+  .bola { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #B6BDCB); flex: none; }
+
+  /* ---------- Layout ---------- */
+  .layout {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 24px; align-items: start;
+  }
+  .painel {
+    background: var(--superficie); border: 1px solid var(--linha);
+    border-radius: 18px; padding: clamp(18px, 3vw, 28px);
+  }
+  .resultados { position: sticky; top: 20px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .resultados { position: static; }
+  }
+
+  /* ---------- Formulário ---------- */
+  .grupo + .grupo { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--linha); }
+  h2 { font-family: var(--display); font-weight: 600; font-size: 1.1rem; letter-spacing: -0.01em; margin: 0 0 2px; }
+  .nota { margin: 0 0 14px; font-size: .88rem; color: var(--suave); }
+  .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px 16px; }
+  .campo { display: flex; flex-direction: column; gap: 6px; }
+  .rot { font-size: .86rem; font-weight: 600; }
+  .entrada {
+    display: flex; align-items: center;
+    background: #F8F9FC; border: 1px solid var(--linha);
+    border-left: 4px solid var(--banda, var(--linha));
+    border-radius: 8px;
+  }
+  .entrada:focus-within { outline: 2px solid var(--foco); outline-offset: 1px; }
+  input {
+    border: 0; background: transparent; color: inherit; font: inherit;
+    font-variant-numeric: tabular-nums;
+    padding: 10px; width: 100%; min-width: 0; outline: none;
+    -moz-appearance: textfield; appearance: textfield;
+  }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .un { font-size: .76rem; color: var(--suave); padding-right: 10px; white-space: nowrap; }
+
+  .acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 28px; }
+  .btn {
+    font: inherit; font-weight: 600; font-size: .95rem; cursor: pointer;
+    padding: 11px 18px; border-radius: 10px; border: 1px solid transparent;
+    transition: background-color .15s, border-color .15s;
+  }
+  .btn:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .primario { background: var(--tinta); color: #fff; padding-inline: 24px; }
+  .primario:hover:not(:disabled) { background: #24365F; }
+  .secundario { background: transparent; border-color: var(--linha); color: var(--tinta); }
+  .secundario:hover:not(:disabled) { background: #F3F5F9; border-color: #C3CBDB; }
+  .terciario { background: transparent; color: var(--suave); padding-inline: 8px; }
+  .terciario:hover:not(:disabled) { color: var(--tinta); text-decoration: underline; }
+
+  .erro {
+    display: none; margin-top: 18px; padding: 12px 14px; border-radius: 10px;
+    background: #FDECEC; color: #8A1F1F; border-left: 4px solid #D64545;
+    font-size: .92rem; white-space: pre-line;
+  }
+
+  /* ---------- Resultados ---------- */
+  .veredito h2 {
+    font-size: clamp(1.5rem, 3vw, 1.9rem); line-height: 1.12; letter-spacing: -0.02em;
+    font-weight: 700; margin: 0 0 6px; display: flex; align-items: center; gap: 12px;
+  }
+  .veredito h2 .bola { width: 16px; height: 16px; }
+  .veredito p { margin: 0; color: var(--suave); font-size: .92rem; }
+
+  .modelo { padding: 18px 0; border-top: 1px solid var(--linha); }
+  .veredito + .modelo { margin-top: 20px; }
+  .cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .nome { font-weight: 600; font-size: .95rem; }
+  .pred {
+    font-family: var(--display); font-weight: 650; font-size: 1.25rem; letter-spacing: -0.01em;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .pred .bola { width: 12px; height: 12px; }
+  .conf { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--suave); font-size: .95rem; }
+
+  .stack {
+    display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; background: #E9EDF4;
+  }
+  .stack span { display: block; height: 100%; transition: width .7s cubic-bezier(.2, .7, .2, 1); }
+  .probs {
+    list-style: none; margin: 10px 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 4px 18px;
+    font-size: .86rem; color: var(--suave); font-variant-numeric: tabular-nums;
+  }
+  .probs li { display: inline-flex; align-items: center; gap: 6px; }
+  .probs li.top { color: var(--tinta); font-weight: 600; }
+
+  .vazio h2 { margin-bottom: 4px; }
+  .vazio > p { margin: 0 0 8px; color: var(--suave); font-size: .92rem; max-width: 42ch; }
+  .vazio .modelo { padding: 14px 0; }
+  .vazio .nome { color: var(--suave); font-weight: 500; }
+  .vazio .cab { margin-bottom: 8px; }
+
+  .aviso {
+    margin-top: 6px; padding: 12px 14px; border-radius: 10px; font-size: .9rem;
+    border-left: 4px solid; background: #F1F3F8; border-color: #B6BDCB;
+  }
+  .aviso.achou { background: #FFF4DD; border-color: #E39B0B; }
+  .aviso.nao { background: #E9F6EE; border-color: #2E9D62; }
+
+  @media (prefers-reduced-motion: reduce) { .stack span { transition: none; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="topo">
+    <div>
+      <div class="fita" aria-hidden="true"></div>
+      <h1>Classificador de objetos astronômicos</h1>
+    </div>
+    <div class="api">
+      <button type="button" class="btn secundario" id="health">Verificar API</button>
+      <span class="status" id="status" role="status">
+        <i class="bola"></i><span class="txt">API não verificada</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <form id="form" class="painel" novalidate>
+      <div id="campos"></div>
+      <div class="acoes">
+        <button type="submit" class="btn primario" id="btn">Classificar</button>
+        <button type="button" class="btn secundario" id="aleatorio">Valores aleatórios</button>
+        <button type="button" class="btn terciario" id="limpar">Limpar</button>
+      </div>
+      <div class="erro" id="erro" role="alert"></div>
+    </form>
+
+    <section class="painel resultados" id="resultados" aria-live="polite" aria-label="Resultado da classificação"></section>
+  </main>
+</div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000";
+let FAIXAS = null; // { campo: {min, max} }, buscado da API sob demanda
+
+const GRUPOS = [
+  { titulo: "Magnitudes", nota: "Brilho em cada filtro do SDSS.", campos: [
+    { id: "u", un: "mag", banda: "#6D3FC9" },
+    { id: "g", un: "mag", banda: "#2E9D62" },
+    { id: "r", un: "mag", banda: "#E0483E" },
+    { id: "i", un: "mag", banda: "#A8322F" },
+    { id: "zband", un: "mag", banda: "#6B5B63" },
+  ]},
+  { titulo: "Tamanho e extinção", nota: "O raio petrosiano deve ser maior que zero.", campos: [
+    { id: "petroR50_r", un: "arcsec" },
+    { id: "extinction_r", un: "mag" },
+  ]},
+  { titulo: "Movimento próprio", nota: "Valores e erros medidos em ascensão reta e declinação.", campos: [
+    { id: "pmRa", un: "mas/ano" },
+    { id: "pmDec", un: "mas/ano" },
+    { id: "pmRaErr", un: "mas/ano" },
+    { id: "pmDecErr", un: "mas/ano" },
+  ]},
+];
+const CAMPOS = GRUPOS.flatMap((g) => g.campos.map((c) => c.id));
+
+const NOMES = { rf: "Random Forest", xgb: "XGBoost", knn: "KNN" };
+const MODELOS = ["rf", "xgb", "knn"];
+const CORES_CLASSE = { star: "#E39B0B", galaxy: "#4F55D3", qso: "#D13B7A" };
+const CORES_RESERVA = ["#2A9D8F", "#8D6E63", "#6C757D"];
+const corClasse = (nome, idx) => CORES_CLASSE[String(nome).toLowerCase()] || CORES_RESERVA[idx % CORES_RESERVA.length];
+
+const MSG_API_OFF = "Não consegui falar com a API. Ela está rodando em " + API_URL + "?";
+
+const form = document.getElementById("form");
+const camposEl = document.getElementById("campos");
+const erroEl = document.getElementById("erro");
+const resEl = document.getElementById("resultados");
+const btn = document.getElementById("btn");
+const statusEl = document.getElementById("status");
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pctNum = (s) => parseFloat(String(s).replace("%", "").replace(",", ".")) || 0;
+const fmtPct = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+
+/* ---------- Formulário ---------- */
+GRUPOS.forEach((g) => {
+  const sec = document.createElement("div");
+  sec.className = "grupo";
+  let html = `<h2>${g.titulo}</h2><p class="nota">${g.nota}</p><div class="campos">`;
+  g.campos.forEach((c) => {
+    const estilo = c.banda ? ` style="--banda:${c.banda}"` : "";
+    html += `<label class="campo"><span class="rot">${c.id}</span>
+      <span class="entrada"${estilo}>
+        <input type="number" step="any" id="${c.id}" name="${c.id}" required inputmode="decimal">
+        <span class="un">${c.un}</span>
+      </span></label>`;
+  });
+  sec.innerHTML = html + `</div>`;
+  camposEl.appendChild(sec);
+});
+
+function preencher(obj) {
+  CAMPOS.forEach((id) => { document.getElementById(id).value = obj ? obj[id] : ""; });
+}
+function mostrarErro(msg) { erroEl.textContent = msg; erroEl.style.display = "block"; }
+function limparErro() { erroEl.style.display = "none"; }
+
+/* Preenche cada campo com um valor aleatório entre o min e o max do dataset */
+document.getElementById("aleatorio").onclick = async () => {
+  limparErro();
+  try {
+    if (!FAIXAS) {
+      const r = await fetch(API_URL + "/ranges");
+      if (!r.ok) throw new Error("Erro HTTP " + r.status + " ao buscar as faixas do dataset.");
+      FAIXAS = await r.json();
+    }
+    const semFaixa = [];
+    CAMPOS.forEach((id) => {
+      const f = FAIXAS[id];
+      if (!f) { semFaixa.push(id); return; }
+      let v = f.min + Math.random() * (f.max - f.min);
+      v = Math.min(Math.max(Number(v.toFixed(4)), f.min), f.max);
+      document.getElementById(id).value = v;
+    });
+    if (semFaixa.length) {
+      mostrarErro("Sem faixa no dataset para: " + semFaixa.join(", ") + ". Preencha esses campos manualmente.");
+    }
+  } catch (err) {
+    mostrarErro(err instanceof TypeError ? MSG_API_OFF : err.message);
+  }
+};
+
+document.getElementById("limpar").onclick = () => {
+  preencher(null); limparErro(); mostrarVazio();
+};
+
+/* ---------- Status da API ---------- */
+function setStatus(cls, texto) {
+  statusEl.className = "status " + cls;
+  statusEl.querySelector(".txt").textContent = texto;
+}
+async function checarApi() {
+  setStatus("", "Verificando…");
+  try {
+    const r = await fetch(API_URL + "/health");
+    if (!r.ok) throw new Error();
+    setStatus("on", "API online");
+  } catch {
+    setStatus("off", "API offline");
+  }
+}
+document.getElementById("health").addEventListener("click", checarApi);
+
+/* ---------- Resultados ---------- */
+function mostrarVazio() {
+  let html = `<div class="vazio"><h2>Nenhum resultado ainda</h2>
+    <p>Preencha as medições ou gere valores aleatórios e clique em Classificar.</p>`;
+  MODELOS.forEach((k) => {
+    html += `<div class="modelo"><div class="cab"><span class="nome">${NOMES[k]}</span></div>
+      <div class="stack"></div></div>`;
+  });
+  resEl.innerHTML = html + `</div>`;
+}
+
+function avisoDataset(d) {
+  if (!d) return "";
+  let cls = "neutro", txt;
+  if (!d.verificado) {
+    txt = "Não foi possível checar o dataset: " + (d.motivo || "motivo desconhecido") + ".";
+  } else if (d.encontrado) {
+    cls = "achou";
+    txt = `Esta amostra já existe no dataset (${d.ocorrencias} ocorrência${d.ocorrencias > 1 ? "s" : ""}).`;
+    if (d.classe_dataset && d.classe_dataset.length) txt += ` Classe no dataset: ${d.classe_dataset.join(", ")}.`;
+  } else {
+    cls = "nao";
+    txt = "Esta amostra não foi encontrada no dataset.";
+  }
+  if (d.verificado && d.colunas_ignoradas && d.colunas_ignoradas.length) {
+    txt += ` Colunas não comparadas, ausentes no CSV: ${d.colunas_ignoradas.join(", ")}.`;
+  }
+  return `<div class="aviso ${cls}">${esc(txt)}</div>`;
+}
+
+function renderResultados(data) {
+  const modelos = MODELOS.filter((k) => data[k]);
+  const classes = [...new Set(modelos.flatMap((k) => Object.keys(data[k]).filter((c) => c !== "predict")))].sort();
+  const cor = (n) => corClasse(n, classes.indexOf(n));
+  const preds = modelos.map((k) => data[k].predict);
+  const unanime = preds.every((p) => p === preds[0]);
+
+  let html = `<div class="veredito">`;
+  if (unanime) {
+    html += `<h2><span class="bola" style="--c:${cor(preds[0])}"></span>${esc(preds[0])}</h2>
+      <p>${modelos.length > 1 ? `Os ${modelos.length} modelos indicam a mesma classe.` : "O modelo indica esta classe."}</p>`;
+  } else {
+    html += `<h2>Os modelos divergem</h2>
+      <p>Cada modelo aponta uma classe. Compare as probabilidades abaixo.</p>`;
+  }
+  html += `</div>`;
+
+  modelos.forEach((k) => {
+    const r = data[k];
+    const valores = classes.map((c) => ({ c, p: pctNum(r[c]) }));
+    html += `<div class="modelo">
+      <div class="cab">
+        <span class="nome">${NOMES[k]}</span>
+        <span class="pred"><span class="bola" style="--c:${cor(r.predict)}"></span>${esc(r.predict)}</span>
+      </div>
+      <div class="stack">${valores.map((v) =>
+        `<span data-w="${v.p}" style="width:0;background:${cor(v.c)}" title="${esc(v.c)} ${fmtPct(v.p)}"></span>`).join("")}</div>
+      <ul class="probs">${valores.map((v) =>
+        `<li class="${v.c === r.predict ? "top" : ""}"><span class="bola" style="--c:${cor(v.c)}"></span>${esc(v.c)} ${fmtPct(v.p)}</li>`).join("")}</ul>
+    </div>`;
+  });
+
+  html += avisoDataset(data.dataset);
+  resEl.innerHTML = html;
+
+  // As barras crescem do zero até o valor, em resposta ao clique em Classificar
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    resEl.querySelectorAll(".stack span").forEach((s) => { s.style.width = s.dataset.w + "%"; });
+  }));
+}
+
+/* ---------- Envio ---------- */
+// O FastAPI devolve erros de validação (422) como lista em "detail"
+function formatarErroApi(data, status) {
+  if (data && Array.isArray(data.detail)) {
+    return data.detail.map((d) => `${(d.loc || []).slice(1).join(".")}: ${d.msg}`).join("\n");
+  }
+  if (data && typeof data.detail === "string") return data.detail;
+  return `Erro HTTP ${status}`;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  limparErro();
+
+  const payload = {};
+  const vazios = [];
+  CAMPOS.forEach((id) => {
+    const v = document.getElementById(id).value;
+    if (v === "") vazios.push(id); else payload[id] = parseFloat(v);
+  });
+  if (vazios.length) {
+    mostrarErro("Preencha todos os campos. Faltam: " + vazios.join(", ") + ".");
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = "Classificando…";
+  try {
+    const resp = await fetch(API_URL + "/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok) throw new Error(formatarErroApi(data, resp.status));
+    renderResultados(data);
+  } catch (err) {
+    mostrarVazio();
+    mostrarErro(err instanceof TypeError ? MSG_API_OFF : err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Classificar";
+  }
+});
+
+mostrarVazio();
+</script>
+</body>
+</html>
