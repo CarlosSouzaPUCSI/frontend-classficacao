@@ -4,7 +4,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from azure.monitor.opentelemetry import configure_azure_monitor
 configure_azure_monitor()
@@ -157,3 +157,7 @@ def predict(amostra: Amostra):
 
     resultado["dataset"] = info_dataset
     return resultado
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
