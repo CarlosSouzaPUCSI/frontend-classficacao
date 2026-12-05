@@ -36,7 +36,7 @@ class Amostra(BaseModel):
 
 
 # ---------- Modelos (carregados uma vez ao iniciar) ----------
-modelo_rf = joblib.load("modelo_rf_final.pkl")
+modelo_rf = joblib.load("/home/modelos/modelo_rf_final.pkl")
 
 pacote_xgb = joblib.load("modelo_xgb_final.pkl")
 modelo_xgb = pacote_xgb["modelo"]
