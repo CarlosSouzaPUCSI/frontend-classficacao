@@ -49,6 +49,10 @@ pacote_knn = joblib.load("modelo_knn_final.pkl")
 modelo_knn = pacote_knn["modelo"]
 scaler = pacote_knn["scaler"]
 
+modelo_rf.n_jobs = 1
+modelo_knn.n_jobs = 1
+modelo_xgb.n_jobs = 1
+
 # ---------- Dataset de referência ----------
 CAMINHO_DATASET = "dataset_cor.csv"
 TOLERANCIA = 1e-6
